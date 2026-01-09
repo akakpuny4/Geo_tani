@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoTani - Platform Pertanian Cerdas</title>
+    
+    <!-- Fonts: Inter untuk tampilan modern & profesional -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        /* 1. RESET & VARIABLES */
+        :root {
+            /* Modern Color Palette (Green Nature Theme) */
+            --primary: #166534;       /* Green 700 */
+            --primary-hover: #14532d; /* Green 800 */
+            --primary-light: #dcfce7; /* Green 100 */
+            --accent: #ca8a04;        /* Yellow 600 - untuk highlight */
+            
+            /* Semantic Colors */
+            --danger: #dc2626;
+            --warning: #f59e0b;
+            --info: #0284c7;
+            --success: #16a34a;
+
+            /* Neutrals */
+            --bg-body: #f3f4f6;       /* Gray 100 */
+            --bg-card: #ffffff;
+            --text-main: #1f2937;     /* Gray 800 */
+            --text-muted: #6b7280;    /* Gray 500 */
+            --border: #e5e7eb;        /* Gray 200 */
+
+            /* Spacing & Effects */
+            --radius-sm: 0.375rem;
+            --radius-md: 0.5rem;
+            --radius-lg: 0.75rem;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 2. LAYOUT UTILITIES */
+        .container {
+            width: 100%;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+
+        /* Grid System Helper */
+        .grid {
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        /* Tombol yang lebih modern */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.625rem 1.25rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-radius: var(--radius-md);
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+            box-shadow: var(--shadow-sm);
+        }
+        .btn-primary:hover { background-color: var(--primary-hover); transform: translateY(-1px); }
+
+        .btn-outline {
+            background-color: transparent;
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+        .btn-outline:hover { background-color: var(--primary-light); }
+
+        .btn-danger-outline {
+            border-color: var(--danger);
+            color: var(--danger);
+            background: transparent;
+        }
+        .btn-danger-outline:hover { background-color: #fef2f2; }
+
+        /* 3. HEADER & NAVIGATION */
+        header {
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            height: 64px; /* Fixed height for consistency */
+            display: flex;
+            align-items: center;
+        }
+
+        .header-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-decoration: none;
+        }
+        .logo i { color: var(--primary); font-size: 1.5rem; }
+        .logo h1 { font-size: 1.25rem; font-weight: 700; color: var(--text-main); letter-spacing: -0.025em; }
+
+        /* Mobile Menu Button */
+        .mobile-menu-btn {
+            display: block; /* Default visible on mobile */
+            background: none;
+            border: none;
+            font-size: 1.25rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 0.5rem;
+        }
+
+        /* Navigation Links */
+        nav ul {
+            display: none; /* Hidden on mobile by default */
+            position: absolute;
+            top: 64px;
+            left: 0;
+            right: 0;
+            background: white;
+            flex-direction: column;
+            border-bottom: 1px solid var(--border);
+            padding: 1rem;
+            box-shadow: var(--shadow-md);
+        }
+
+        nav ul.show { display: flex; }
+
+        nav a {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+            border-radius: var(--radius-md);
+            transition: color 0.2s;
+        }
+
+        nav a:hover, nav a.active {
+            color: var(--primary);
+            background-color: var(--primary-light);
+        }
+
+        /* 4. CONTENT & CARDS */
+        .page {
+            display: none;
+            animation: fadeIn 0.3s ease-out;
+        }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .page-header {
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .page-title { font-size: 1.5rem; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 0.75rem; }
+
+        /* Card Styling */
+        .card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            padding: 1.5rem;
+            box-shadow: var(--shadow-sm);
+            transition: box-shadow 0.2s;
+        }
+        .card:hover { box-shadow: var(--shadow-md); border-color: #d1d5db; }
+
+        /* Dashboard Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr; /* Mobile First */
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 100%;
+        }
+        .stat-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem; }
+        .stat-title { font-size: 0.875rem; color: var(--text-muted); font-weight: 500; }
+        .stat-icon {
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem;
+        }
+        .icon-bg-primary { background: var(--primary-light); color: var(--primary); }
+        .icon-bg-info { background: #e0f2fe; color: var(--info); }
+        .icon-bg-warning { background: #fef3c7; color: var(--warning); }
+        
+        .stat-value { font-size: 2rem; font-weight: 700; color: var(--text-main); letter-spacing: -0.05em; line-height: 1.2; }
+        .stat-desc { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem; }
+
+        /* Chart Placeholder styling */
+        .chart-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .chart-box {
+            min-height: 320px;
+            background: var(--bg-body);
+            border-radius: var(--radius-md);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--text-muted);
+            font-style: italic;
+            border: 2px dashed var(--border);
+        }
+
+        /* 5. FORM STYLES */
+        .form-container {
+            max-width: 800px;
+            margin: 0 auto 2rem auto;
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr; /* Mobile */
+            gap: 1.25rem;
+        }
+
+        .form-group { display: flex; flex-direction: column; gap: 0.5rem; }
+        .form-group label { font-size: 0.875rem; font-weight: 600; color: var(--text-main); }
+        
+        .form-control {
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            font-size: 0.95rem;
+            font-family: inherit;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            background-color: #fff;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-light);
+        }
+        .form-control:disabled { background-color: #f3f4f6; color: var(--text-muted); cursor: not-allowed; }
+
+        .location-preview-box {
+            margin-top: 0.5rem;
+            padding: 0.75rem;
+            background: var(--bg-body);
+            border-radius: var(--radius-md);
+            font-size: 0.85rem;
+            color: var(--text-main);
+            border: 1px dashed var(--border);
+        }
+
+        /* 6. TABLE STYLES */
+        .table-container {
+            width: 100%;
+            overflow-x: auto; /* Horizontal scroll on mobile */
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+            white-space: nowrap; /* Prevent text wrap on small cells */
+        }
+        
+        .data-table th {
+            background-color: #f9fafb;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .data-table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-main);
+        }
+        .data-table tr:last-child td { border-bottom: none; }
+        .data-table tbody tr:hover { background-color: #f9fafb; }
+
+        /* 7. MAP COMPONENT */
+        .map-wrapper {
+            position: relative;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-md);
+        }
+
+        .map-toolbar {
+            padding: 1rem;
+            background: white;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-chip {
+            padding: 0.4rem 0.8rem;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            background: var(--bg-body);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+        .filter-chip:hover { background: #e5e7eb; }
+        .filter-chip.active {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary-light);
+            font-weight: 600;
+        }
+
+        #map { height: 500px; width: 100%; z-index: 1; }
+
+        /* Legend floating styling */
+        .map-legend-floating {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            padding: 1rem;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+            max-width: 200px;
+            font-size: 0.8rem;
+        }
+        .legend-item { display: flex; align-items: center; margin-bottom: 0.5rem; }
+        .legend-dot { width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; }
+
+        /* 8. WEATHER & WARNING CARDS */
+        .weather-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr); /* 2 col on mobile */
+            gap: 1rem;
+        }
+
+        .weather-card-item {
+            text-align: center;
+            padding: 1.5rem 1rem;
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+        }
+        .weather-val { font-size: 1.5rem; font-weight: 700; margin: 0.5rem 0; }
+
+        .warning-card {
+            border-left: 4px solid var(--warning);
+            margin-bottom: 1rem;
+        }
+        .warning-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 50px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .badge-danger { background: #fef2f2; color: var(--danger); }
+        .badge-warning { background: #fffbeb; color: var(--warning); }
+
+        /* 9. MODAL & FOOTER */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0; top: 0;
+            width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.6);
+            backdrop-filter: blur(4px);
+        }
+        .modal-content {
+            background-color: white;
+            margin: 5vh auto;
+            border-radius: var(--radius-lg);
+            width: 90%;
+            max-width: 900px;
+            height: 90vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+        }
+        .modal-header { padding: 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .modal-body { flex: 1; position: relative; }
+        #mapModal { height: 100%; width: 100%; }
+
+        footer {
+            margin-top: 4rem;
+            background-color: #111827; /* Dark gray */
+            color: #d1d5db;
+            padding: 3rem 1rem;
+        }
+        .footer-grid {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+            text-align: center;
+        }
+
+        /* --- DESKTOP BREAKPOINTS (min-width: 768px and up) --- */
+        @media (min-width: 768px) {
+            /* Navbar becomes row */
+            .mobile-menu-btn { display: none; }
+            nav ul {
+                display: flex;
+                position: static;
+                flex-direction: row;
+                box-shadow: none;
+                border: none;
+                padding: 0;
+                gap: 0.5rem;
+            }
+            nav a { padding: 0.5rem 1rem; font-size: 0.9rem; }
+
+            /* Grid Layouts Expand */
+            .stats-grid { grid-template-columns: repeat(3, 1fr); }
+            .chart-grid { grid-template-columns: 1fr 1fr; }
+            .form-grid { grid-template-columns: 1fr 1fr; }
+            .weather-grid { grid-template-columns: repeat(4, 1fr); }
+            
+            /* Form spanning */
+            .form-full-width { grid-column: 1 / -1; }
+            
+            /* Footer */
+            .footer-grid {
+                grid-template-columns: repeat(3, 1fr);
+                text-align: left;
+            }
+        }
+
+        /* Utils for visibility */
+        .hidden { display: none; }
+        .mt-4 { margin-top: 1rem; }
+        .mb-4 { margin-bottom: 1rem; }
+        .text-sm { font-size: 0.875rem; }
+        
+        /* Loading Animation */
+        .spinner {
+            width: 20px; height: 20px;
+            border: 2px solid #e5e7eb;
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-container">
+            <a href="#" class="logo">
+                <i class="fas fa-leaf"></i>
+                <h1>GeoTani</h1>
+            </a>
+            
+            <!-- Mobile Menu Toggle -->
+            <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">
+                <i class="fas fa-bars"></i>
+            </button>
+
+            <nav>
+                <ul id="navMenu">
+                    <li><a href="#dashboard" class="nav-link active" data-page="dashboard"><i class="fas fa-chart-pie"></i> Dashboard</a></li>
+                    <li><a href="#peta" class="nav-link" data-page="peta"><i class="fas fa-map"></i> Peta</a></li>
+                    <li><a href="#datapetani" class="nav-link" data-page="datapetani"><i class="fas fa-user-plus"></i> Input Data</a></li>
+                    <li><a href="#cuaca" class="nav-link" data-page="cuaca"><i class="fas fa-cloud-sun"></i> Cuaca</a></li>
+                    <li><a href="#warning" class="nav-link" data-page="warning"><i class="fas fa-bell"></i> Peringatan</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        
+        <!-- DASHBOARD PAGE -->
+        <div id="dashboard-page" class="page active">
+            <div class="page-header">
+                <h2 class="page-title"><i class="fas fa-home"></i> Ringkasan Eksekutif</h2>
+                <p class="text-sm" style="color: var(--text-muted); margin-top: 5px;">Pantauan real-time aktivitas pertanian wilayah.</p>
+            </div>
+            
+            <div class="stats-grid">
+                <div class="card stat-card">
+                    <div class="stat-header">
+                        <span class="stat-title">Luas Tanam Aktif</span>
+                        <div class="stat-icon icon-bg-primary"><i class="fas fa-tractor"></i></div>
+                    </div>
+                    <div class="stat-value" id="dashboardLuasAktif">0 Ha</div>
+                    <div class="stat-desc">Data lahan terverifikasi</div>
+                </div>
+                
+                <div class="card stat-card">
+                    <div class="stat-header">
+                        <span class="stat-title">Estimasi Produksi</span>
+                        <div class="stat-icon icon-bg-info"><i class="fas fa-boxes-packing"></i></div>
+                    </div>
+                    <div class="stat-value" id="dashboardEstimasiProduksi">0 Ton</div>
+                    <div class="stat-desc">Potensi hasil panen musim ini</div>
+                </div>
+                
+                <div class="card stat-card">
+                    <div class="stat-header">
+                        <span class="stat-title">Total Petani</span>
+                        <div class="stat-icon icon-bg-warning"><i class="fas fa-users"></i></div>
+                    </div>
+                    <div class="stat-value" id="dashboardJumlahPetani">0</div>
+                    <div class="stat-desc">Terdaftar dalam sistem</div>
+                </div>
+            </div>
+            
+            <div class="chart-grid">
+                <div class="card">
+                    <h3 class="stat-title mb-4">Distribusi Lahan per Kecamatan</h3>
+                    <div class="chart-box" id="dashboardLuasPerKecamatan">
+                        [Grafik Visual]
+                    </div>
+                </div>
+                
+                 <div class="card">
+                    <h3 class="stat-title mb-4">Sebaran Komoditas</h3>
+                    <div class="chart-box" id="dashboardKomoditas">
+                        [Grafik Visual]
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PETA PAGE -->
+        <div id="peta-page" class="page">
+            <div class="page-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <h2 class="page-title"><i class="fas fa-map-location-dot"></i> Peta Sebaran</h2>
+                <button class="btn btn-outline" id="fullscreenToggle"><i class="fas fa-expand"></i> Mode Layar Penuh</button>
+            </div>
+            
+            <div class="map-wrapper">
+                <div class="map-toolbar">
+                    <span style="font-size:0.8rem; font-weight:600; color:var(--text-muted);">FILTER:</span>
+                    <button class="filter-chip active" data-filter="all">Semua</button>
+                    <button class="filter-chip" data-filter="Padi">Padi</button>
+                    <button class="filter-chip" data-filter="Jagung">Jagung</button>
+                    <button class="filter-chip" data-filter="Ubi">Ubi</button>
+                    <button class="filter-chip" data-filter="Cabai">Cabai</button>
+                </div>
+                
+                <div id="map"></div>
+                
+                <!-- Legend yang lebih rapi -->
+                <div class="map-legend-floating">
+                    <div style="font-weight:700; margin-bottom:8px; font-size:0.85rem; color:var(--primary);">Legenda</div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#4CAF50;"></div> Padi</div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#FFC107;"></div> Jagung</div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#795548;"></div> Ubi</div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#F44336;"></div> Cabai</div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#9C27B0;"></div> Lainnya</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DATA PETANI PAGE -->
+        <div id="datapetani-page" class="page">
+            <div class="page-header">
+                <h2 class="page-title"><i class="fas fa-clipboard-list"></i> Manajemen Data</h2>
+            </div>
+            
+            <div class="card form-container">
+                <div style="margin-bottom:1.5rem; border-bottom:1px solid var(--border); padding-bottom:1rem;">
+                    <h3 style="font-size:1.1rem; color:var(--primary); font-weight:600;">Input Data Baru</h3>
+                </div>
+                
+                <form id="petaniForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="namaPetani">Nama Lengkap</label>
+                            <input type="text" id="namaPetani" class="form-control" placeholder="Contoh: Budi Santoso" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="kelompokTani">Kelompok Tani</label>
+                            <input type="text" id="kelompokTani" class="form-control" placeholder="Nama Kelompok">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="kecamatan">Kecamatan</label>
+                            <select id="kecamatan" class="form-control" required>
+                                <option value="">-- Pilih Kecamatan --</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="kelurahan">Kelurahan / Desa</label>
+                            <select id="kelurahan" class="form-control" required disabled>
+                                <option value="">-- Pilih Kecamatan Dulu --</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="luasLahan">Luas Lahan (Ha)</label>
+                            <input type="number" id="luasLahan" class="form-control" step="0.01" min="0" placeholder="0.00" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="komoditi">Jenis Komoditi</label>
+                            <select id="komoditi" class="form-control" required>
+                                <option value="">-- Pilih Komoditi --</option>
+                                <option value="Padi">Padi</option>
+                                <option value="Jagung">Jagung</option>
+                                <option value="Ubi">Ubi</option>
+                                <option value="Tomat">Tomat</option>
+                                <option value="Cabai">Cabai</option>
+                                <option value="Sayur">Sayur</option>
+                                <option value="Lainnya">Lainnya</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group form-full-width">
+                            <label>Titik Koordinat Lahan</label>
+                            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                                <button type="button" class="btn btn-outline" id="pilihLokasiBtn">
+                                    <i class="fas fa-map-pin"></i> Buka Peta
+                                </button>
+                                <div id="previewLokasi" class="location-preview-box" style="flex:1;">
+                                    Belum ada lokasi dipilih
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:2rem; display:flex; gap:1rem; border-top:1px solid var(--border); padding-top:1.5rem;">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Simpan Data
+                        </button>
+                        <button type="button" class="btn btn-danger-outline" id="clearDataBtn">
+                            <i class="fas fa-trash-alt"></i> Reset Semua
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <h3 class="stat-title mb-4" style="font-size:1rem; font-weight:600; color:var(--text-main);">Database Petani</h3>
+            
+            <div class="table-container">
+                <table class="data-table" id="petaniTable">
+                    <thead>
+                        <tr>
+                            <th>Nama Petani</th>
+                            <th>Wilayah</th>
+                            <th>Kelurahan</th>
+                            <th>Komoditi</th>
+                            <th>Luas (Ha)</th>
+                            <th>Est. Panen (Ton)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="6" style="text-align: center; padding:2rem; color: var(--text-muted);">Belum ada data tersimpan</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- CUACA PAGE -->
+        <div id="cuaca-page" class="page">
+            <div class="page-header">
+                <h2 class="page-title"><i class="fas fa-cloud-sun-rain"></i> Informasi Cuaca</h2>
+                <div style="display:flex; align-items:center; gap:5px; font-size:0.85rem; color:var(--text-muted); margin-top:5px;">
+                    <span>Update Terakhir: Baru saja</span>
+                    <div class="spinner"></div>
+                </div>
+            </div>
+            
+            <div class="weather-grid mb-4">
+                <div class="weather-card-item">
+                    <i class="fas fa-cloud-showers-heavy" style="font-size:2rem; color:#60a5fa;"></i>
+                    <div class="weather-val" id="rainfall">45 mm</div>
+                    <div class="text-sm" style="color:var(--text-muted);">Curah Hujan</div>
+                </div>
+                <div class="weather-card-item">
+                    <i class="fas fa-temperature-high" style="font-size:2rem; color:#f87171;"></i>
+                    <div class="weather-val" id="temperature">28°C</div>
+                    <div class="text-sm" style="color:var(--text-muted);">Suhu Rata-rata</div>
+                </div>
+                <div class="weather-card-item">
+                    <i class="fas fa-droplet" style="font-size:2rem; color:#3b82f6;"></i>
+                    <div class="weather-val" id="humidity">82%</div>
+                    <div class="text-sm" style="color:var(--text-muted);">Kelembapan</div>
+                </div>
+                <div class="weather-card-item">
+                    <i class="fas fa-wind" style="font-size:2rem; color:#94a3b8;"></i>
+                    <div class="weather-val" id="wind">12 km/h</div>
+                    <div class="text-sm" style="color:var(--text-muted);">Kecepatan Angin</div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3 class="stat-title mb-4">Prakiraan 7 Hari Kedepan</h3>
+                <div class="chart-box" id="weatherChart">
+                    [Visualisasi Grafik Cuaca]
+                </div>
+            </div>
+        </div>
+
+        <!-- WARNING PAGE -->
+        <div id="warning-page" class="page">
+            <div class="page-header">
+                <h2 class="page-title"><i class="fas fa-shield-virus"></i> Early Warning System</h2>
+            </div>
+            
+            <div class="grid" style="grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));">
+                 <div class="card warning-card" style="border-left-color: var(--danger);">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:1rem;">
+                        <h4 style="font-weight:700;">Potensi Kekeringan</h4>
+                        <span class="warning-badge badge-danger">Tinggi</span>
+                    </div>
+                    <div class="text-sm mb-4" style="color:var(--text-muted);">
+                        <i class="fas fa-map-marker-alt"></i> Wilayah Oba Tengah, Tidore
+                    </div>
+                    <p class="text-sm mb-4">Prediksi kekeringan tingkat tinggi dalam 7-10 hari. Risiko gagal panen pada fase generatif.</p>
+                    <div style="display:flex; gap:0.5rem;">
+                        <button class="btn btn-primary" style="font-size:0.75rem;">Rekomendasi</button>
+                        <button class="btn btn-outline" style="font-size:0.75rem;">Detail</button>
+                    </div>
+                </div>
+
+                 <div class="card warning-card" style="border-left-color: var(--warning);">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:1rem;">
+                        <h4 style="font-weight:700;">Hama Wereng</h4>
+                        <span class="warning-badge badge-warning">Sedang</span>
+                    </div>
+                    <div class="text-sm mb-4" style="color:var(--text-muted);">
+                        <i class="fas fa-map-marker-alt"></i> Kecamatan Tidore
+                    </div>
+                    <p class="text-sm mb-4">Laporan serangan hama wereng pada padi usia 45 HST. Tingkat kerusakan 15%.</p>
+                    <div style="display:flex; gap:0.5rem;">
+                        <button class="btn btn-primary" style="font-size:0.75rem;">Rekomendasi</button>
+                        <button class="btn btn-outline" style="font-size:0.75rem;">Detail</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Pilih Lokasi -->
+    <div id="modalPeta" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 style="font-weight:600;">Pilih Lokasi Lahan</h3>
+                <button class="close-modal" style="background:none; border:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="mapModal"></div>
+                <div style="position:absolute; bottom:20px; left:20px; right:20px; background:white; padding:10px; border-radius:8px; font-size:0.85rem; box-shadow:0 2px 10px rgba(0,0,0,0.1); z-index:2001;">
+                    Klik pada peta untuk menandai lokasi lahan.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-grid">
+            <div style="text-align: left;">
+                <h3 style="color:white; font-size:1.1rem; margin-bottom:1rem; display:flex; align-items:center; gap:10px;">
+                    <i class="fas fa-seedling"></i> GeoTani
+                </h3>
+                <p style="font-size:0.9rem; color:#9ca3af;">Mendukung pertanian berkelanjutan melalui teknologi pemetaan dan analisis data cerdas.</p>
+            </div>
+            <div style="text-align: left;">
+                <h4 style="color:white; margin-bottom:1rem; font-size:1rem;">Navigasi Cepat</h4>
+                <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                    <a href="#dashboard" style="color:#9ca3af; text-decoration:none;">Dashboard</a>
+                    <a href="#peta" style="color:#9ca3af; text-decoration:none;">Peta Wilayah</a>
+                    <a href="#cuaca" style="color:#9ca3af; text-decoration:none;">Info Cuaca</a>
+                </div>
+            </div>
+            <div style="text-align: left;">
+                <h4 style="color:white; margin-bottom:1rem; font-size:1rem;">Hubungi Kami</h4>
+                <p style="font-size:0.9rem; color:#9ca3af; margin-bottom:0.5rem;"><i class="fas fa-envelope"></i> help@geotani.id</p>
+                <p style="font-size:0.9rem; color:#9ca3af;"><i class="fas fa-phone"></i> +62 812 3456 7890</p>
+            </div>
+        </div>
+        <div style="text-align:center; margin-top:3rem; padding-top:2rem; border-top:1px solid #374151; font-size:0.8rem; color:#6b7280;">
+            &copy; 2024 GeoTani Platform. All rights reserved.
+        </div>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+    /* LOGIKA JAVASCRIPT ASLI (DIPERTAHANKAN) 
+       Hanya perubahan kecil pada styling layer peta untuk estetika
+    */
+    document.addEventListener('DOMContentLoaded', function() {
+        
+        // ===================================================================
+        // 1. DATA UTAMA & KONFIGURASI
+        // ===================================================================
+
+        const tidoreData = {
+            "Tidore": {
+                "Gamtufkange": [0.7380, 127.4250], "Tomagoba": [0.6581, 127.4396], "Tuguwaji": [0.6702, 127.4435],
+                "Soasio": [0.6601, 127.4468], "Gurabati": [0.6895, 127.4215],
+            },
+            "Tidore Selatan": {
+                "Toboaru": [0.6455, 127.4285], "Gurabunga": [0.6359, 127.4093], "Tosa": [0.6180, 127.4300],
+            },
+            "Tidore Utara": {
+                "Rum": [0.7930, 127.4245], "Ome": [0.7651, 127.4523], "Mareku": [0.7498, 127.4611],
+            },
+            "Oba Utara": {
+                "Sofifi": [0.7580, 127.5710], "Galala": [0.8123, 127.5589],
+            },
+             "Oba Tengah": {
+                "Akelamo": [0.7063, 127.4322], "Tewe": [0.6912, 127.3512],
+            }
+        };
+
+        const PRODUCTIVITY_RATES = {
+            'Padi': 6, 'Jagung': 7, 'Ubi': 10, 'Tomat': 8, 'Cabai': 9, 'Sayur': 7, 'Lainnya': 3
+        };
+        
+        const COMMODITY_COLORS = {
+            'Padi': '#4CAF50', 'Jagung': '#FFC107', 'Ubi': '#795548', 'Tomat': '#FF5722', 
+            'Cabai': '#F44336', 'Sayur': '#8BC34A', 'Lainnya': '#9C27B0'
+        };
+
+        let petaniData = JSON.parse(localStorage.getItem('petaniData')) || [];
+        let map;
+        let mapModal;
+        let mapMarkers = [];
+        let selectedCoords = null; 
+
+        // ===================================================================
+        // 2. INISIALISASI
+        // ===================================================================
+
+        function initializeApp() {
+            setupNavigation();
+            initPetaniPage();
+            initMap();
+            initModalMap();
+            updateAllViews();
+            
+            document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+                const navMenu = document.getElementById('navMenu');
+                navMenu.classList.toggle('show');
+            });
+            
+            document.getElementById('fullscreenToggle').addEventListener('click', toggleMapFullscreen);
+            setupMapFilters();
+        }
+
+        function setupNavigation() {
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    
+                    document.querySelectorAll('.nav-link').forEach(item => item.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    const pageId = this.getAttribute('data-page') + '-page';
+                    document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+                    document.getElementById(pageId).classList.add('active');
+                    
+                    document.getElementById('navMenu').classList.remove('show');
+                    
+                    if (pageId === 'peta-page' && map) {
+                         setTimeout(() => map.invalidateSize(), 1);
+                    }
+                });
+            });
+        }
+        
+        function initPetaniPage() {
+            const form = document.getElementById('petaniForm');
+            const clearBtn = document.getElementById('clearDataBtn');
+            const kecamatanSelect = document.getElementById('kecamatan');
+            const kelurahanSelect = document.getElementById('kelurahan');
+            const pilihLokasiBtn = document.getElementById('pilihLokasiBtn');
+
+            if (!form) return;
+
+            form.addEventListener('submit', handlePetaniFormSubmit);
+            clearBtn.addEventListener('click', clearAllPetaniData);
+            pilihLokasiBtn.addEventListener('click', openModal);
+            
+            Object.keys(tidoreData).forEach(kecamatan => {
+                const option = document.createElement('option');
+                option.value = kecamatan;
+                option.textContent = kecamatan;
+                kecamatanSelect.appendChild(option);
+            });
+            
+            kecamatanSelect.addEventListener('change', () => {
+                kelurahanSelect.innerHTML = '<option value="">Pilih Kelurahan</option>';
+                const selectedKecamatan = kecamatanSelect.value;
+                if (selectedKecamatan && tidoreData[selectedKecamatan]) {
+                    Object.keys(tidoreData[selectedKecamatan]).forEach(kelurahan => {
+                        const option = document.createElement('option');
+                        option.value = kelurahan;
+                        option.textContent = kelurahan;
+                        kelurahanSelect.appendChild(option);
+                    });
+                    kelurahanSelect.disabled = false;
+                } else {
+                    kelurahanSelect.disabled = true;
+                }
+            });
+        }
+
+        // ===================================================================
+        // 3. FUNGSI DATA
+        // ===================================================================
+
+        function handlePetaniFormSubmit(e) {
+            e.preventDefault();
+            const newData = {
+                id: Date.now(),
+                nama: document.getElementById('namaPetani').value,
+                kelompok: document.getElementById('kelompokTani').value,
+                kecamatan: document.getElementById('kecamatan').value,
+                kelurahan: document.getElementById('kelurahan').value,
+                luas: parseFloat(document.getElementById('luasLahan').value),
+                komoditi: document.getElementById('komoditi').value,
+                lokasi: selectedCoords 
+            };
+            
+            petaniData.push(newData);
+            localStorage.setItem('petaniData', JSON.stringify(petaniData));
+            
+            document.getElementById('petaniForm').reset();
+            document.getElementById('kelurahan').disabled = true; 
+            document.getElementById('previewLokasi').innerHTML = 'Belum ada lokasi dipilih';
+            selectedCoords = null; 
+            
+            updateAllViews(); 
+            alert('Data Petani Berhasil Disimpan!'); // Added minimal feedback
+        }
+
+        function clearAllPetaniData() {
+            if (confirm('Anda yakin ingin menghapus semua data petani?')) {
+                petaniData = [];
+                localStorage.removeItem('petaniData');
+                updateAllViews(); 
+            }
+        }
+
+        function updateAllViews() {
+            updateDashboard();
+            updatePetaniTable();
+            updateMap();
+        }
+
+        function updateDashboard() {
+            if (petaniData.length === 0) {
+                document.getElementById('dashboardLuasAktif').textContent = '0 Ha';
+                document.getElementById('dashboardEstimasiProduksi').textContent = '0 Ton';
+                document.getElementById('dashboardJumlahPetani').textContent = '0';
+                document.getElementById('dashboardLuasPerKecamatan').innerHTML = '<div style="text-align:center; padding:2rem;">Belum ada data input.</div>';
+                document.getElementById('dashboardKomoditas').innerHTML = '<div style="text-align:center; padding:2rem;">Belum ada data input.</div>';
+                return;
+            }
+
+            let totalLuas = 0, totalProduksi = 0;
+            let luasPerKecamatan = {};
+            let jumlahPerKomoditi = {};
+
+            petaniData.forEach(data => {
+                const estPanen = data.luas * (PRODUCTIVITY_RATES[data.komoditi] || 0);
+                totalLuas += data.luas;
+                totalProduksi += estPanen;
+                luasPerKecamatan[data.kecamatan] = (luasPerKecamatan[data.kecamatan] || 0) + data.luas;
+                jumlahPerKomoditi[data.komoditi] = (jumlahPerKomoditi[data.komoditi] || 0) + 1;
+            });
+
+            document.getElementById('dashboardLuasAktif').textContent = `${totalLuas.toFixed(2)} Ha`;
+            document.getElementById('dashboardEstimasiProduksi').textContent = `${totalProduksi.toFixed(2)} Ton`;
+            document.getElementById('dashboardJumlahPetani').textContent = petaniData.length;
+            
+            // Simple visual HTML based bar "chart"
+            let kecamatanHTML = '<div style="padding:1rem;">';
+            for(const [kec, luas] of Object.entries(luasPerKecamatan)) {
+                let percent = (luas / totalLuas) * 100;
+                kecamatanHTML += `
+                <div style="margin-bottom:10px;">
+                    <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:2px;">
+                        <strong>${kec}</strong>
+                        <span>${luas.toFixed(2)} Ha</span>
+                    </div>
+                    <div style="height:8px; background:#e5e7eb; border-radius:4px; overflow:hidden;">
+                        <div style="height:100%; background:var(--primary); width:${percent}%"></div>
+                    </div>
+                </div>`;
+            }
+            document.getElementById('dashboardLuasPerKecamatan').innerHTML = kecamatanHTML + '</div>';
+
+            let komoditasHTML = '<div style="padding:1rem;">';
+             for(const [kom, jumlah] of Object.entries(jumlahPerKomoditi)) {
+                let color = COMMODITY_COLORS[kom] || '#999';
+                komoditasHTML += `
+                    <div style="display:inline-block; margin:5px; padding:5px 10px; background:#f9fafb; border:1px solid #e5e7eb; border-radius:20px; font-size:0.85rem;">
+                        <span style="display:inline-block; width:10px; height:10px; background:${color}; border-radius:50%; margin-right:5px;"></span>
+                        ${kom}: <strong>${jumlah}</strong>
+                    </div>`;
+            }
+            document.getElementById('dashboardKomoditas').innerHTML = komoditasHTML + '</div>';
+        }
+
+        function updatePetaniTable() {
+            const tableBody = document.getElementById('petaniTable')?.querySelector('tbody');
+            if (!tableBody) return;
+            
+            if (petaniData.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding:2rem; color:var(--text-muted);">Belum ada data tersimpan</td></tr>';
+                return;
+            }
+            
+            let tableHtml = '';
+            petaniData.forEach(data => {
+                const estPanen = data.luas * (PRODUCTIVITY_RATES[data.komoditi] || 0);
+                tableHtml += `
+                    <tr>
+                        <td style="font-weight:500; color:var(--text-main);">${data.nama}</td>
+                        <td>${data.kecamatan}</td>
+                        <td>${data.kelurahan}</td>
+                        <td>
+                            <span style="padding:2px 8px; border-radius:12px; font-size:0.75rem; background:${COMMODITY_COLORS[data.komoditi]}20; color:${COMMODITY_COLORS[data.komoditi]}; border:1px solid ${COMMODITY_COLORS[data.komoditi]}">
+                            ${data.komoditi}
+                            </span>
+                        </td>
+                        <td>${data.luas.toFixed(2)} Ha</td>
+                        <td>${estPanen.toFixed(2)} Ton</td>
+                    </tr>
+                `;
+            });
+            tableBody.innerHTML = tableHtml;
+        }
+
+        // ===================================================================
+        // 4. MAP LOGIC
+        // ===================================================================
+        
+        function initMap() {
+            if (map) return;
+            map = L.map('map').setView([0.68, 127.45], 11);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(map);
+        }
+
+        function initModalMap() {
+            if (mapModal) return;
+            mapModal = L.map('mapModal').setView([0.68, 127.45], 11);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(mapModal);
+
+            let selectedMarker = null;
+            mapModal.on('click', function(e) {
+                if (selectedMarker) {
+                    mapModal.removeLayer(selectedMarker);
+                }
+                
+                selectedMarker = L.marker(e.latlng).addTo(mapModal)
+                    .bindPopup('Lokasi terpilih')
+                    .openPopup();
+                
+                selectedCoords = [e.latlng.lat, e.latlng.lng];
+                
+                document.getElementById('previewLokasi').innerHTML = 
+                    `<strong style="color:var(--primary);">Terpilih:</strong> ${selectedCoords[0].toFixed(4)}, ${selectedCoords[1].toFixed(4)}`;
+            });
+        }
+
+        function createHexagon(center, radius) {
+            const points = [];
+            for (let i = 0; i < 6; i++) {
+                const angle = (i * 60) * (Math.PI / 180);
+                const dx = radius * Math.cos(angle);
+                const dy = radius * Math.sin(angle);
+                points.push([center[0] + dy, center[1] + dx]);
+            }
+            return points;
+        }
+
+        function updateMap(filter = 'all') {
+            if (!map) return;
+            
+            mapMarkers.forEach(marker => map.removeLayer(marker));
+            mapMarkers = [];
+            
+            const filteredData = (filter === 'all') ? petaniData : petaniData.filter(d => d.komoditi === filter);
+
+            filteredData.forEach(data => {
+                let coords = data.lokasi;
+                
+                if (!coords) {
+                    coords = tidoreData[data.kecamatan]?.[data.kelurahan];
+                }
+                
+                if (coords) {
+                    const radius = Math.sqrt(data.luas) * 0.005;
+                    const hexagonPoints = createHexagon(coords, radius);
+                    const hexagon = L.polygon(hexagonPoints, {
+                        color: COMMODITY_COLORS[data.komoditi] || '#9E9E9E',
+                        fillColor: COMMODITY_COLORS[data.komoditi] || '#9E9E9E',
+                        fillOpacity: 0.6,
+                        weight: 2
+                    }).addTo(map);
+                    
+                    hexagon.bindPopup(`
+                        <div style="min-width:150px;">
+                            <h4 style="margin: 0 0 5px 0; color: #166534; font-size:1rem;">${data.nama}</h4>
+                            <div style="font-size:0.85rem; color:#4b5563;">
+                                <p style="margin:2px 0;"><strong>Komoditas:</strong> ${data.komoditi}</p>
+                                <p style="margin:2px 0;"><strong>Luas:</strong> ${data.luas} Ha</p>
+                                <p style="margin:2px 0;"><strong>Lokasi:</strong> ${data.kelurahan}</p>
+                            </div>
+                        </div>
+                    `);
+                    
+                    mapMarkers.push(hexagon);
+                }
+            });
+        }
+        
+        function setupMapFilters() {
+            document.querySelectorAll('.filter-chip').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    const filter = this.getAttribute('data-filter');
+                    updateMap(filter);
+                });
+            });
+        }
+        
+        function toggleMapFullscreen() {
+            const mapContainer = document.querySelector('.map-wrapper');
+            const btn = document.getElementById('fullscreenToggle');
+            
+            if (!document.fullscreenElement) {
+                if(mapContainer.requestFullscreen) {
+                    mapContainer.requestFullscreen();
+                }
+                btn.innerHTML = '<i class="fas fa-compress"></i> Keluar Penuh';
+            } else {
+                if(document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+                btn.innerHTML = '<i class="fas fa-expand"></i> Mode Layar Penuh';
+            }
+        }
+
+        function openModal() {
+            document.getElementById('modalPeta').style.display = 'block';
+            if (!mapModal) {
+                initModalMap();
+            } else {
+                setTimeout(() => mapModal.invalidateSize(), 100);
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('modalPeta').style.display = 'none';
+        }
+
+        document.querySelector('.close-modal').addEventListener('click', closeModal);
+        document.getElementById('modalPeta').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+        
+        initializeApp();
+    });
+    </script>
+</body>
+</html>
